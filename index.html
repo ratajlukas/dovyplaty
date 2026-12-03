@@ -1,0 +1,932 @@
+<!doctype html>
+<html lang="cs">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#064e3b" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="DoVýplaty" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+    <title>DoVýplaty – osobní přehled financí</title>
+    <style>
+      :root {
+        color-scheme: light;
+        font-family: "Segoe UI", Arial, sans-serif;
+        color: #0f172a;
+        background: #f8fafc;
+        font-synthesis: none;
+        text-rendering: optimizeLegibility;
+        --muted: #64748b;
+        --line: #e2e8f0;
+        --green: #047857;
+        --panel: #fff;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-width: 320px;
+        background: radial-gradient(ellipse at top left, #ecfdf5 0, transparent 42%), #f8fafc;
+      }
+      button, input, select { font: inherit; }
+      button { cursor: pointer; }
+      a { color: inherit; text-decoration: none; }
+      .topbar {
+        position: sticky;
+        top: 0;
+        z-index: 1000;
+        isolation: isolate;
+        border-bottom: 1px solid var(--line);
+        background: #fff;
+        opacity: 1;
+        box-shadow: 0 2px 8px #0f172a0a;
+      }
+      .topbar-inner, main { width: min(1120px, 100%); margin: 0 auto; padding-right: 24px; padding-left: 24px; }
+      .topbar-inner { min-height: 64px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+      .brand { display: flex; align-items: center; gap: 10px; font-size: 19px; font-weight: 750; }
+      .brand-mark { flex: 0 0 36px; width: 36px; height: 36px; display: block; border-radius: 12px; object-fit: cover; }
+      .brand-name span { color: var(--green); }
+      .top-actions { display: flex; align-items: center; gap: 9px; }
+      .currency-select, .icon-button, .button, .select-control, .field input, .field select {
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        background: #fff;
+        color: #334155;
+      }
+      .currency-select { height: 36px; padding: 0 9px; font-size: 12px; font-weight: 700; }
+      .icon-button { flex: 0 0 36px; width: 36px; height: 36px; display: grid; place-items: center; font-size: 17px; }
+      .survey-link { color: #64748b; transition: background .2s, color .2s, box-shadow .2s, transform .2s; }
+      .survey-link svg { width: 20px; height: 20px; }
+      .survey-link .bulb-fill { fill: transparent; transition: fill .2s; }
+      .survey-link.icon-button:hover, .survey-link.icon-button:focus-visible { color: #b45309; background: #fffbeb; box-shadow: 0 0 0 3px #fbbf2433, 0 0 18px 4px #facc1570; }
+      .survey-link:hover .bulb-fill, .survey-link:focus-visible .bulb-fill { fill: #fde68a; }
+      .survey-link.icon-button:hover svg, .survey-link.icon-button:focus-visible svg { filter: drop-shadow(0 0 6px #facc15); }
+      .button { min-height: 36px; padding: 8px 12px; font-size: 13px; font-weight: 650; transition: background .15s, transform .15s; }
+      .button:hover, .icon-button:hover { background: #f1f5f9; }
+      .button:active, .icon-button:active { transform: scale(.98); }
+      .button.primary { border-color: #047857; color: white; background: #047857; }
+      .button.primary:hover { background: #065f46; }
+      .button.danger { color: #be123c; }
+      .add-menu { position: relative; }
+      .add-menu > summary { list-style: none; white-space: nowrap; }
+      .add-menu > summary::-webkit-details-marker { display: none; }
+      .add-menu-content { position: absolute; top: calc(100% + 7px); right: 0; z-index: 20; display: grid; width: 220px; padding: 6px; border: 1px solid var(--line); border-radius: 12px; background: #fff; box-shadow: 0 12px 30px #0f172a24; }
+      .add-menu-content button { padding: 9px 10px; border: 0; border-radius: 8px; color: #334155; background: transparent; text-align: left; font-size: 13px; }
+      .add-menu-content button:hover { background: #f1f5f9; }
+      .language-menu { position: relative; }
+      .language-menu > summary { list-style: none; }
+      .language-menu > summary::-webkit-details-marker { display: none; }
+      .language-menu svg { width: 20px; height: 20px; }
+      .language-menu-content { position: absolute; top: calc(100% + 7px); left: 0; z-index: 20; display: grid; width: 190px; padding: 6px; border: 1px solid var(--line); border-radius: 12px; background: #fff; box-shadow: 0 12px 30px #0f172a24; }
+      .language-menu-content button { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 10px; border: 0; border-radius: 8px; color: #334155; background: transparent; text-align: left; font-size: 13px; }
+      .language-menu-content button:hover, .language-menu-content button[aria-checked="true"] { background: #f1f5f9; }
+      main { padding-top: 27px; padding-bottom: 34px; }
+      .eyebrow { margin: 0 0 5px; color: var(--muted); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; }
+      h1 { margin: 0; font-size: clamp(24px,4vw,32px); letter-spacing: -.04em; }
+      .hero {
+        position: relative; overflow: hidden; display: grid; grid-template-columns: 1.3fr 1fr;
+        align-items: end; gap: 28px; margin-top: 19px; padding: 30px;
+        border: 1px solid #05966966; border-radius: 26px; color: #ecfdf5;
+        background: linear-gradient(135deg,#064e3b,#065f46 52%,#047857);
+        box-shadow: 0 16px 40px -15px #064e3b80;
+      }
+      .hero::after { position: absolute; top: -115px; right: -80px; width: 290px; height: 290px; border-radius: 50%; background: #34d39926; content: ""; filter: blur(30px); pointer-events: none; }
+      .hero-main, .countdown { position: relative; z-index: 1; }
+      .pill { display: inline-flex; gap: 7px; padding: 6px 12px; border: 1px solid #6ee7b733; border-radius: 999px; color: #a7f3d0; background: #022c22a6; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+      .amount { margin: 14px 0 11px; color: #fff; font-size: clamp(40px,8vw,68px); font-weight: 800; letter-spacing: -.055em; line-height: 1.05; overflow-wrap: anywhere; }
+      .daily { display: inline-flex; gap: 5px; padding: 8px 12px; border: 1px solid #ffffff26; border-radius: 999px; background: #ffffff1a; font-size: 14px; }
+      .warning { max-width: 520px; padding: 10px 12px; border: 1px solid #fecdd3; border-radius: 10px; color: #ffe4e6; background: #88133780; font-size: 13px; }
+      .countdown { padding: 19px; border: 1px solid #ffffff1c; border-radius: 18px; background: #ffffff12; }
+      .countdown-row { display: flex; align-items: end; justify-content: space-between; gap: 12px; }
+      .count-label { margin: 0 0 6px; color: #a7f3d0; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; }
+      .days { margin: 0; color: white; font-size: 28px; font-weight: 750; }
+      .payday { text-align: right; }
+      .payday p { margin: 0; }
+      .payday-date { margin-top: 3px !important; color: white; font-weight: 650; }
+      .payday-amount { margin-top: 2px !important; color: #a7f3d0; font-size: 12px; }
+      .progress { height: 9px; margin: 17px 0 8px; overflow: hidden; border-radius: 99px; background: #022c22a6; }
+      .progress span { display: block; width: 0; height: 100%; border-radius: inherit; background: linear-gradient(90deg,#34d399,#a7f3d0); transition: width .3s; }
+      .progress-caption { display: flex; justify-content: space-between; gap: 8px; color: #a7f3d0; font-size: 10px; }
+      .section-title { margin: 25px 0 12px; font-size: 17px; letter-spacing: -.02em; }
+      .cards { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 13px; }
+      .card, .panel { border: 1px solid #e2e8f0e8; border-radius: 19px; background: var(--panel); box-shadow: 0 2px 8px -2px #0f172a0f; }
+      .card { position: relative; overflow: hidden; min-height: 148px; padding: 17px; text-align: left; }
+      button.card { width: 100%; cursor: pointer; }
+      .card::before { position: absolute; top: 0; right: 0; left: 0; height: 4px; background: var(--accent); content: ""; }
+      .card-label { margin: 0 0 10px; color: var(--muted); font-size: 13px; }
+      .card-value { margin: 0; font-size: clamp(18px,2.4vw,25px); font-weight: 750; letter-spacing: -.04em; overflow-wrap: anywhere; }
+      .card-detail { margin: 6px 0 0; color: var(--muted); font-size: 11px; line-height: 1.5; }
+      .positive { color: #047857; }
+      .negative { color: #be123c; }
+      .content-grid { display: grid; grid-template-columns: 1.2fr 1fr; align-items: start; gap: 18px; margin-top: 18px; }
+      .panel { padding: 21px; }
+      .panel + .panel { margin-top: 17px; }
+      .panel-heading { margin: 0; font-size: 18px; letter-spacing: -.025em; }
+      .panel-subtitle { margin: 4px 0 15px; color: var(--muted); font-size: 12px; }
+      .panel-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+      .legend { display: flex; flex-wrap: wrap; gap: 11px; margin: 0 0 12px; color: #475569; font-size: 10px; }
+      .legend span { display: inline-flex; align-items: center; gap: 5px; }
+      .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--dot); }
+      .timeline, .item-list, .seasonal-list { margin: 0; padding: 0; list-style: none; }
+      .event { display: grid; grid-template-columns: 55px 13px minmax(0,1fr) auto; align-items: center; gap: 10px; min-height: 53px; border-bottom: 1px solid #f1f5f9; }
+      .event:last-child { border-bottom: 0; }
+      .event-date { color: #475569; font-size: 11px; font-weight: 650; text-align: right; }
+      .event-dot { width: 9px; height: 9px; border: 2px solid white; border-radius: 50%; background: var(--dot); box-shadow: 0 0 0 2px var(--ring); }
+      .event-name { min-width: 0; }
+      .event-name strong { display: block; overflow: hidden; font-size: 12px; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
+      .event-name small, .muted { color: var(--muted); font-size: 10px; }
+      .event-amount { font-size: 12px; font-weight: 700; white-space: nowrap; }
+      .seasonal { border-color: #fde68a; background: linear-gradient(135deg,#fffbeb,white 70%); }
+      .seasonal-row, .wish-row { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid #f1f5f9; }
+      .seasonal-row:last-child, .wish-row:last-child { border-bottom: 0; }
+      .seasonal-row strong { display: block; font-size: 13px; }
+      .seasonal-row small { color: var(--muted); font-size: 11px; }
+      .seasonal-row b, .wish-row span:last-child { font-size: 13px; white-space: nowrap; }
+      .total { display: flex; justify-content: space-between; gap: 10px; padding: 11px 12px; border-radius: 11px; color: #78350f; background: #fef3c7; font-size: 12px; font-weight: 700; }
+      .wish-row { font-size: 12px; }
+      .wish-row span:last-child { color: #475569; font-weight: 650; }
+      footer { padding: 24px 12px 4px; color: var(--muted); font-size: 11px; text-align: center; }
+      .tabs { display: flex; gap: 5px; margin: 24px 0 16px; padding: 5px; overflow-x: auto; border-radius: 14px; background: #e2e8f0; }
+      .tab { flex: 1; min-width: max-content; padding: 9px 13px; border: 0; border-radius: 10px; color: #475569; background: transparent; font-size: 13px; font-weight: 650; }
+      .tab[aria-selected="true"] { color: #064e3b; background: #fff; box-shadow: 0 1px 3px #0f172a18; }
+      .tab-panel[hidden] { display: none; }
+      .settings-form, .item-form { display: grid; gap: 13px; }
+      .settings-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; }
+      .field { display: grid; gap: 6px; min-width: 0; }
+      .field label { color: #475569; font-size: 12px; font-weight: 650; }
+      .field input, .field select { width: 100%; min-height: 39px; padding: 8px 10px; }
+      .field input:focus, .field select:focus, .currency-select:focus { border-color: #059669; outline: 2px solid #a7f3d055; }
+      .form-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+      .item-list { display: grid; gap: 9px; }
+      .item-row { display: flex; align-items: center; gap: 10px; padding: 11px; border: 1px solid var(--line); border-radius: 13px; background: var(--panel); }
+      .item-main { min-width: 0; flex: 1; }
+      .item-main strong { display: block; overflow-wrap: anywhere; font-size: 13px; }
+      .item-meta { margin-top: 3px; color: var(--muted); font-size: 11px; }
+      .item-meta a { color: var(--green); text-decoration: underline; }
+      .item-amount { flex: 0 0 auto; font-size: 13px; font-weight: 700; white-space: nowrap; }
+      .row-actions { display: flex; gap: 4px; }
+      .row-actions button { padding: 5px 7px; border: 0; border-radius: 7px; color: #475569; background: #f1f5f9; font-size: 11px; }
+      .row-actions button:hover { background: #e2e8f0; }
+      .empty { padding: 20px 12px; border: 1px dashed #cbd5e1; border-radius: 12px; color: var(--muted); font-size: 13px; text-align: center; }
+      .months { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 8px; }
+      .check-label { display: inline-flex; align-items: center; gap: 7px; color: #475569; font-size: 12px; }
+      dialog { width: min(480px,calc(100% - 28px)); max-height: 88vh; padding: 0; overflow: auto; border: 1px solid var(--line); border-radius: 18px; color: #0f172a; background: #fff; box-shadow: 0 24px 80px #0f172a40; }
+      dialog::backdrop { background: #0f172a66; backdrop-filter: blur(2px); }
+      .dialog-inner { padding: 22px; }
+      .dialog-head { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 17px; }
+      .dialog-head h2 { margin: 0; font-size: 19px; }
+      .dialog-head p { margin: 4px 0 0; color: var(--muted); font-size: 12px; }
+      .dialog-error { min-height: 17px; color: #be123c; font-size: 12px; }
+      .notice { position: fixed; right: 16px; bottom: 16px; z-index: 1100; max-width: min(420px,calc(100vw - 32px)); padding: 12px 15px; border-radius: 12px; color: white; background: #0f172a; box-shadow: 0 8px 28px #0f172a40; font-size: 13px; }
+      .notice[hidden] { display: none; }
+      .notice.error { background: #9f1239; }
+      .notice button { margin-left: 10px; border: 0; color: #a7f3d0; background: transparent; font-weight: 700; }
+      .toolbar { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin: 14px 0; }
+      .rate-error { color: #be123c; }
+      html[data-theme="dark"] { color-scheme: dark; --panel: #111827; --line: #334155; --muted: #94a3b8; color: #e2e8f0; background: #0b1220; }
+      html[data-theme="dark"] body { color: #e2e8f0; background: radial-gradient(ellipse at top left,#052e2b 0,transparent 42%),#0b1220; }
+      html[data-theme="dark"] .topbar { border-bottom-color: #1e293b; background-color: #111827; opacity: 1; }
+      html[data-theme="dark"] .currency-select, html[data-theme="dark"] .icon-button, html[data-theme="dark"] .button, html[data-theme="dark"] .select-control, html[data-theme="dark"] .field input, html[data-theme="dark"] .field select { color: #e2e8f0; border-color: #334155; background: #1e293b; }
+      html[data-theme="dark"] .card, html[data-theme="dark"] .panel, html[data-theme="dark"] .item-row { border-color: #1e293b; background: #111827; }
+      html[data-theme="dark"] .tab { color: #cbd5e1; }
+      html[data-theme="dark"] .tabs { background: #1e293b; }
+      html[data-theme="dark"] .tab[aria-selected="true"] { color: #a7f3d0; background: #0f172a; }
+      html[data-theme="dark"] .event, html[data-theme="dark"] .seasonal-row, html[data-theme="dark"] .wish-row { border-bottom-color: #1e293b; }
+      html[data-theme="dark"] .seasonal { border-color: #a16207; background: linear-gradient(135deg,#2d2614,#111827 72%); }
+      html[data-theme="dark"] .total { color: #fde68a; background: #3a2d12; }
+      html[data-theme="dark"] .item-row { background: #111827; }
+      html[data-theme="dark"] .row-actions button { color: #cbd5e1; background: #1e293b; }
+      html[data-theme="dark"] .add-menu-content { border-color: #334155; background: #111827; }
+      html[data-theme="dark"] .add-menu-content button { color: #e2e8f0; }
+      html[data-theme="dark"] .add-menu-content button:hover { background: #1e293b; }
+      html[data-theme="dark"] .language-menu-content { border-color: #334155; background: #111827; }
+      html[data-theme="dark"] .language-menu-content button { color: #e2e8f0; }
+      html[data-theme="dark"] .language-menu-content button:hover, html[data-theme="dark"] .language-menu-content button[aria-checked="true"] { background: #1e293b; }
+      html[data-theme="dark"] dialog { color: #e2e8f0; border-color: #334155; background: #111827; }
+      @media (max-width:760px) {
+        .topbar-inner, main { padding-right: 16px; padding-left: 16px; }
+        main { padding-top: 22px; }
+        .hero { grid-template-columns: 1fr; gap: 20px; padding: 22px; border-radius: 22px; }
+        .cards { grid-template-columns: repeat(2,minmax(0,1fr)); }
+        .content-grid { grid-template-columns: 1fr; }
+        .settings-grid { grid-template-columns: 1fr; }
+      }
+      @media (max-width:420px) {
+        .topbar-inner { gap: 7px; }
+        .brand { gap: 7px; font-size: 16px; }
+        .brand-mark { flex-basis: 32px; width: 32px; height: 32px; }
+        .top-actions { gap: 3px; }
+        .currency-select { max-width: 74px; padding: 0 4px; }
+        .top-actions > .button { padding: 7px 9px; }
+        .wide-label { display: none; }
+        .add-menu > summary { display: grid; width: 36px; height: 36px; padding: 0; place-items: center; }
+        .cards { gap: 9px; }
+        .card { min-height: 135px; padding: 14px 12px; }
+        .card-detail { font-size: 10px; }
+        .panel { padding: 16px 13px; }
+        .event { grid-template-columns: 43px 10px minmax(0,1fr) auto; gap: 7px; }
+        .event-date, .event-amount { font-size: 10px; }
+        .event-name strong { font-size: 11px; }
+        .item-row { flex-wrap: wrap; }
+        .row-actions { margin-left: auto; }
+      }
+      @media (max-width:360px) {
+        .topbar-inner { padding-right: 10px; padding-left: 10px; }
+        .brand { gap: 5px; font-size: 14px; }
+        .brand-mark { flex-basis: 28px; width: 28px; height: 28px; }
+        .top-actions { gap: 1px; }
+        .currency-select { max-width: 64px; padding: 0 2px; }
+        .icon-button { flex-basis: 28px; width: 28px; height: 28px; }
+        .top-actions > .add-menu > summary { flex-basis: 28px; width: 28px; min-width: 28px; height: 28px; min-height: 28px; padding: 0; }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <a class="brand" href="#overview" aria-label="DoVýplaty – přehled" data-i18n-aria="brand">
+          <img class="brand-mark" src="logo-dovyplaty.png" alt="" /><span class="brand-name">Do<span>Výplaty</span></span>
+        </a>
+        <div class="top-actions">
+          <details class="language-menu" id="language-menu">
+            <summary class="icon-button" id="language-toggle" aria-label="Vybrat jazyk" title="Vybrat jazyk">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"></path>
+              </svg>
+            </summary>
+            <div class="language-menu-content" id="language-options" role="group" aria-label="Vyberte jazyk">
+              <button type="button" role="menuitemradio" data-language="cs" aria-checked="true">Čeština<span aria-hidden="true"></span></button>
+              <button type="button" role="menuitemradio" data-language="sk" aria-checked="false">Slovenčina<span aria-hidden="true"></span></button>
+              <button type="button" role="menuitemradio" data-language="en" aria-checked="false">English<span aria-hidden="true"></span></button>
+              <button type="button" role="menuitemradio" data-language="es" aria-checked="false">Español<span aria-hidden="true"></span></button>
+              <button type="button" role="menuitemradio" data-language="fr" aria-checked="false">Français<span aria-hidden="true"></span></button>
+              <button type="button" role="menuitemradio" data-language="ja" aria-checked="false">日本語<span aria-hidden="true"></span></button>
+              <button type="button" role="menuitemradio" data-language="ru" aria-checked="false">Русский<span aria-hidden="true"></span></button>
+              <button type="button" role="menuitemradio" data-language="de" aria-checked="false">Deutsch<span aria-hidden="true"></span></button>
+            </div>
+          </details>
+          <select class="currency-select" id="currency" aria-label="Zobrazovaná měna" title="Zobrazovaná měna">
+            <option value="CZK">CZK · Kč</option><option value="EUR">EUR · €</option>
+            <option value="USD">USD · $</option><option value="GBP">GBP · £</option><option value="JPY">JPY · ¥</option>
+          </select>
+          <button class="icon-button" id="theme-toggle" type="button" aria-label="Zapnout tmavý režim" title="Přepnout vzhled">☾</button>
+          <a class="icon-button survey-link" id="survey-link" href="DoVyplata_interaktivni_dotaznik.html" aria-label="Otevřít dotazník DoVýplaty" title="Otevřít dotazník DoVýplaty">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path class="bulb-fill" d="M12 3.25a6.25 6.25 0 0 0-3.78 11.23c.62.47 1.03 1.16 1.14 1.9h5.28c.11-.74.52-1.43 1.14-1.9A6.25 6.25 0 0 0 12 3.25Z"/>
+              <path d="M9.5 18h5M10.25 21h3.5M10 16.5h4"/>
+            </svg>
+          </a>
+          <details class="add-menu">
+            <summary class="button primary">＋ <span class="wide-label" data-i18n="add">Přidat</span></summary>
+            <div class="add-menu-content">
+              <button type="button" data-add="income"><span aria-hidden="true">＋ </span><span data-i18n="addIncome">Další příjem</span></button>
+              <button type="button" data-add="fixed"><span aria-hidden="true">＋ </span><span data-i18n="addFixed">Pravidelná platba</span></button>
+              <button type="button" data-add="planned"><span aria-hidden="true">＋ </span><span data-i18n="addPlanned">Plánovaná aktivita</span></button>
+              <button type="button" data-add="seasonal"><span aria-hidden="true">＋ </span><span data-i18n="addSeasonal">Sezónní výdaj</span></button>
+              <button type="button" data-add="wishlist"><span aria-hidden="true">＋ </span><span data-i18n="addWish">Přání do seznamu</span></button>
+            </div>
+          </details>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <section id="overview" class="tab-panel" aria-label="Přehled" data-i18n-aria="overviewAria">
+        <p class="eyebrow" id="today-label"></p>
+        <h1 data-i18n="mainHeading">Kolik si můžete dovolit?</h1>
+        <section class="hero" aria-label="Bezpečně k útratě" data-i18n-aria="safeSpend">
+          <div class="hero-main">
+            <span class="pill">✓ <span data-i18n="safeSpend">Bezpečně k útratě</span></span>
+            <p class="amount" id="safe-amount">—</p>
+            <span class="daily">✦ <span data-i18n="dailyLimit">Denní limit:</span> <strong id="daily-limit">—</strong> / <span data-i18n="dayUnit">den</span></span>
+            <p class="warning" id="negative-warning" hidden></p>
+          </div>
+          <div class="countdown">
+            <div class="countdown-row">
+              <div><p class="count-label" data-i18n="untilPayday">Do výplaty zbývá</p><p class="days" id="days-left">—</p></div>
+              <div class="payday"><p class="count-label" data-i18n="payday">Výplata</p><p class="payday-date" id="payday-date">—</p><p class="payday-amount" id="payday-amount">—</p></div>
+            </div>
+            <div class="progress" role="progressbar" aria-label="Průběh výplatního období" data-i18n-aria="periodProgress" aria-valuemin="0" aria-valuemax="100"><span id="progress-bar"></span></div>
+            <div class="progress-caption"><span id="cycle-start"></span><span id="progress-label"></span><span id="cycle-end"></span></div>
+          </div>
+        </section>
+
+        <h2 class="section-title" data-i18n="overviewToPayday">Přehled do výplaty</h2>
+        <section class="cards" aria-label="Souhrnné částky" data-i18n-aria="summaryAmounts">
+          <button class="card" style="--accent:#10b981" type="button" data-tab="plan"><p class="card-label" data-i18n="expectedIncomes">Očekávané příjmy</p><p class="card-value positive" id="income-total">—</p><p class="card-detail" id="income-detail"></p></button>
+          <button class="card" style="--accent:#f43f5e" type="button" data-tab="recurring"><p class="card-label" data-i18n="recurringPayments">Pravidelné platby</p><p class="card-value negative" id="fixed-total">—</p><p class="card-detail" id="fixed-detail"></p></button>
+          <button class="card" style="--accent:#3b82f6" type="button" data-tab="plan"><p class="card-label" data-i18n="plannedActivities">Plánované aktivity</p><p class="card-value" id="planned-total">—</p><p class="card-detail" id="planned-detail"></p></button>
+          <button class="card" style="--accent:#f59e0b" type="button" data-tab="recurring"><p class="card-label" data-i18n="seasonalExpenses">Sezónní výdaje</p><p class="card-value" id="seasonal-total-card">—</p><p class="card-detail" id="seasonal-detail"></p></button>
+        </section>
+        <div class="content-grid">
+          <section class="panel">
+            <h2 class="panel-heading" data-i18n="timeline">Časová osa do výplaty</h2>
+            <p class="panel-subtitle" data-i18n="timelineSubtitle">Co vás čeká od dneška do příští výplaty</p>
+            <div class="legend"><span><i class="dot" style="--dot:#10b981"></i><span data-i18n="incomeLegend">Příjem</span></span><span><i class="dot" style="--dot:#f43f5e"></i><span data-i18n="paymentLegend">Platba</span></span><span><i class="dot" style="--dot:#3b82f6"></i><span data-i18n="activityLegend">Aktivita</span></span><span><i class="dot" style="--dot:#f59e0b"></i><span data-i18n="seasonalLegend">Sezónní</span></span></div>
+            <ol class="timeline" id="timeline"></ol>
+          </section>
+          <div>
+            <section class="panel seasonal">
+              <div class="panel-head"><div><h2 class="panel-heading" data-i18n="seasonalExpenses">Sezónní výdaje</h2><p class="panel-subtitle" id="seasonal-period"></p></div><button class="button" type="button" data-add="seasonal"><span aria-hidden="true">＋ </span><span data-i18n="add">Přidat</span></button></div>
+              <ul class="seasonal-list" id="seasonal-breakdown"></ul>
+              <div class="total"><span data-i18n="worstCase">Celkem v nejhorším případě</span><span id="seasonal-total">—</span></div>
+            </section>
+            <section class="panel">
+              <div class="panel-head"><div><h2 class="panel-heading" data-i18n="wishlist">Seznam přání</h2><p class="panel-subtitle" data-i18n="wishlistSubtitle">Položky, na které můžete šetřit</p></div><button class="button" type="button" data-add="wishlist"><span aria-hidden="true">＋ </span><span data-i18n="add">Přidat</span></button></div>
+              <div id="wishlist-preview"></div>
+              <button class="button" type="button" data-tab="wishlist" data-i18n="showWishlist">Zobrazit seznam přání</button>
+            </section>
+          </div>
+        </div>
+      </section>
+
+      <nav class="tabs" role="tablist" aria-label="Sekce aplikace" data-i18n-aria="tabsAria">
+        <button class="tab" id="tab-overview" type="button" role="tab" aria-selected="true" data-tab="overview" data-i18n="tabOverview">Přehled</button>
+        <button class="tab" id="tab-plan" type="button" role="tab" aria-selected="false" data-tab="plan" data-i18n="tabPlan">Příjmy a plán</button>
+        <button class="tab" id="tab-recurring" type="button" role="tab" aria-selected="false" data-tab="recurring" data-i18n="tabRecurring">Pravidelné a sezónní</button>
+        <button class="tab" id="tab-wishlist" type="button" role="tab" aria-selected="false" data-tab="wishlist" data-i18n="tabWishlist">Seznam přání</button>
+      </nav>
+
+      <section class="tab-panel" id="panel-plan" role="tabpanel" hidden>
+        <div class="content-grid">
+          <section class="panel">
+            <h2 class="panel-heading" data-i18n="financeData">Vaše finanční údaje</h2><p class="panel-subtitle" data-i18n="balancePrompt">Zadejte zůstatek a termín příští výplaty.</p>
+            <form class="settings-form" id="settings-form">
+              <div class="settings-grid">
+                <div class="field"><label for="balance"><span data-i18n="currentBalance">Aktuální zůstatek</span> (<span class="currency-label">Kč</span>)</label><input id="balance" name="balance" type="number" step="any" required /></div>
+                <div class="field"><label for="next-payday" data-i18n="nextPayday">Datum příští výplaty</label><input id="next-payday" name="nextPayday" type="date" required /></div>
+                <div class="field"><label for="paycheck"><span data-i18n="paycheckAmount">Částka výplaty</span> (<span class="currency-label">Kč</span>)</label><input id="paycheck" name="paycheck" type="number" min="0" step="any" required /></div>
+              </div>
+              <div class="form-actions"><button class="button primary" type="submit" data-i18n="saveData">Uložit údaje</button></div>
+            </form>
+          </section>
+          <section class="panel"><div class="panel-head"><div><h2 class="panel-heading" data-i18n="otherIncomes">Další příjmy</h2><p class="panel-subtitle" data-i18n="incomeDescription">Jednorázové příjmy před výplatou</p></div><button class="button" type="button" data-add="income"><span aria-hidden="true">＋ </span><span data-i18n="add">Přidat</span></button></div><ul class="item-list" id="income-list"></ul></section>
+        </div>
+        <section class="panel"><div class="panel-head"><div><h2 class="panel-heading" data-i18n="plannedActivities">Plánované aktivity</h2><p class="panel-subtitle" data-i18n="plannedSubtitle">Naplánované jednorázové výdaje</p></div><button class="button" type="button" data-add="planned"><span aria-hidden="true">＋ </span><span data-i18n="add">Přidat</span></button></div><ul class="item-list" id="planned-list"></ul></section>
+      </section>
+
+      <section class="tab-panel" id="panel-recurring" role="tabpanel" hidden>
+        <div class="content-grid">
+          <section class="panel"><div class="panel-head"><div><h2 class="panel-heading" data-i18n="recurringPayments">Pravidelné platby</h2><p class="panel-subtitle" data-i18n="recurringSubtitle">Opakují se každý měsíc v nastavený den.</p></div><button class="button" type="button" data-add="fixed"><span aria-hidden="true">＋ </span><span data-i18n="add">Přidat</span></button></div><ul class="item-list" id="fixed-list"></ul></section>
+          <section class="panel seasonal"><div class="panel-head"><div><h2 class="panel-heading" data-i18n="seasonalExpenses">Sezónní výdaje</h2><p class="panel-subtitle" data-i18n="seasonalSubtitle">Rezervy aktivní ve zvolených měsících.</p></div><button class="button" type="button" data-add="seasonal"><span aria-hidden="true">＋ </span><span data-i18n="add">Přidat</span></button></div><ul class="item-list" id="seasonal-list"></ul></section>
+        </div>
+      </section>
+
+      <section class="tab-panel" id="panel-wishlist" role="tabpanel" hidden>
+        <section class="panel"><div class="panel-head"><div><h2 class="panel-heading" data-i18n="wishlist">Seznam přání</h2><p class="panel-subtitle" data-i18n="wishPlanSubtitle">Přání můžete upravovat nebo převést na plánovanou aktivitu.</p></div><button class="button primary" type="button" data-add="wishlist"><span aria-hidden="true">＋ </span><span data-i18n="addWishlist">Přidat přání</span></button></div><ul class="item-list" id="wishlist-list"></ul><p class="panel-subtitle" id="wishlist-total"></p></section>
+      </section>
+
+      <div class="toolbar">
+        <button class="button" id="reset-demo" type="button" data-i18n="resetDemo">Načíst ukázková data</button>
+        <button class="button danger" id="clear-data" type="button" data-i18n="clearData">Vymazat všechna data</button>
+        <button class="button" id="undo" type="button" hidden data-i18n="undo">Vrátit poslední změnu</button>
+      </div>
+      <footer data-i18n="footer">DoVýplaty · Data se ukládají pouze v tomto prohlížeči.</footer>
+    </main>
+
+    <dialog id="item-dialog">
+      <div class="dialog-inner">
+        <div class="dialog-head"><div><h2 id="dialog-title"></h2><p id="dialog-description"></p></div><button class="icon-button" id="close-dialog" type="button" aria-label="Zavřít" title="Zavřít">×</button></div>
+        <form class="item-form" id="item-form"></form>
+      </div>
+    </dialog>
+    <div class="notice" id="notice" role="status" hidden></div>
+
+    <script>
+      (() => {
+        "use strict";
+        const DATA_KEY = "dovyplaty_html_finance_v1";
+        const CURRENCY_KEY = "dovyplaty_html_currency_v1";
+        const THEME_KEY = "dovyplaty-theme";
+        const LANGUAGE_KEY = "dovyplaty_html_language_v1";
+        const RATE_KEY = "dovyplaty_html_rates_v1";
+        const RATE_URL = "https://api.frankfurter.dev/v1/latest?base=CZK&symbols=EUR,USD,GBP,JPY";
+        const LANGUAGES = [
+          {code:"cs",locale:"cs-CZ"},{code:"sk",locale:"sk-SK"},{code:"en",locale:"en-GB"},
+          {code:"es",locale:"es-ES"},{code:"fr",locale:"fr-FR"},{code:"ja",locale:"ja-JP"},
+          {code:"ru",locale:"ru-RU"},{code:"de",locale:"de-DE"}
+        ];
+        const LANGUAGE_CODES=LANGUAGES.map((item)=>item.code);
+        const TEXT = {
+          appTitle:["DoVýplaty – osobní přehled financí","DoVýplaty – osobný finančný prehľad","DoVýplaty – personal finance overview","DoVýplaty – resumen de finanzas personales","DoVýplaty – aperçu des finances personnelles","DoVýplaty – 個人の家計管理","DoVýplaty – обзор личных финансов","DoVýplaty – persönlicher Finanzüberblick"],
+          brand:["DoVýplaty – přehled","DoVýplaty – prehľad","DoVýplaty – overview","DoVýplaty – resumen","DoVýplaty – vue d’ensemble","DoVýplaty – 概要","DoVýplaty – обзор","DoVýplaty – Übersicht"],
+          selectLanguage:["Vybrat jazyk","Vybrať jazyk","Choose language","Elegir idioma","Choisir la langue","言語を選択","Выбрать язык","Sprache wählen"],
+          displayCurrency:["Zobrazovaná měna","Zobrazovaná mena","Display currency","Moneda mostrada","Devise affichée","表示通貨","Отображаемая валюта","Angezeigte Währung"],
+          themeToLight:["Zapnout světlý režim","Zapnúť svetlý režim","Switch to light mode","Activar modo claro","Activer le thème clair","ライトモードに切り替え","Включить светлую тему","Helles Design aktivieren"],
+          themeToDark:["Zapnout tmavý režim","Zapnúť tmavý režim","Switch to dark mode","Activar modo oscuro","Activer le thème sombre","ダークモードに切り替え","Включить тёмную тему","Dunkles Design aktivieren"],
+          survey:["Otevřít dotazník DoVýplaty","Otvoriť dotazník DoVýplaty","Open the DoVýplaty questionnaire","Abrir el cuestionario DoVýplaty","Ouvrir le questionnaire DoVýplaty","DoVýplatyアンケートを開く","Открыть анкету DoVýplaty","DoVýplaty-Fragebogen öffnen"],
+          add:["Přidat","Pridať","Add","Añadir","Ajouter","追加","Добавить","Hinzufügen"],
+          addIncome:["Další příjem","Ďalší príjem","Additional income","Ingreso adicional","Revenu supplémentaire","追加収入","Дополнительный доход","Zusätzliches Einkommen"],
+          addFixed:["Pravidelná platba","Pravidelná platba","Recurring payment","Pago recurrente","Paiement récurrent","定期支払い","Регулярный платёж","Regelmäßige Zahlung"],
+          addPlanned:["Plánovaná aktivita","Plánovaná aktivita","Planned activity","Actividad planificada","Activité planifiée","予定された支出","Запланированная трата","Geplante Aktivität"],
+          addSeasonal:["Sezónní výdaj","Sezónny výdavok","Seasonal expense","Gasto estacional","Dépense saisonnière","季節の支出","Сезонный расход","Saisonale Ausgabe"],
+          addWish:["Přání do seznamu","Želanie do zoznamu","Add to wishlist","Añadir a deseos","Ajouter à la liste de souhaits","欲しいものに追加","Добавить в список желаний","Zur Wunschliste hinzufügen"],
+          overviewAria:["Přehled","Prehľad","Overview","Resumen","Vue d’ensemble","概要","Обзор","Übersicht"],
+          mainHeading:["Kolik si můžete dovolit?","Koľko si môžete dovoliť?","How much can you afford?","¿Cuánto puedes gastar?","Combien pouvez-vous dépenser ?","いくら使えるでしょうか？","Сколько вы можете потратить?","Wie viel können Sie sich leisten?"],
+          safeSpend:["Bezpečně k útratě","Bezpečne na míňanie","Safe to spend","Disponible para gastar","Disponible à dépenser","安心して使える金額","Можно потратить","Sicher verfügbar"],
+          dailyLimit:["Denní limit:","Denný limit:","Daily limit:","Límite diario:","Limite quotidien :","1日の上限：","Лимит на день:","Tageslimit:"],
+          dayUnit:["den","deň","day","día","jour","日","день","Tag"],
+          untilPayday:["Do výplaty zbývá","Do výplaty zostáva","Until payday","Hasta el día de pago","Jusqu’au prochain salaire","給料日まで","До зарплаты","Bis zum Zahltag"],
+          payday:["Výplata","Výplata","Payday","Día de pago","Jour de paie","給料日","Зарплата","Zahltag"],
+          periodProgress:["Průběh výplatního období","Priebeh výplatného obdobia","Pay period progress","Progreso del período de pago","Progression de la période de paie","給与期間の進捗","Прогресс периода до зарплаты","Fortschritt im Zahlungszeitraum"],
+          periodPercent:["{percent} % období","{percent} % obdobia","{percent}% of period","{percent}% del período","{percent} % de la période","期間の{percent}%","{percent}% периода","{percent}% des Zeitraums"],
+          overviewToPayday:["Přehled do výplaty","Prehľad do výplaty","Until payday overview","Resumen hasta el día de pago","Aperçu jusqu’au prochain salaire","給料日までの概要","Обзор до зарплаты","Übersicht bis zum Zahltag"],
+          summaryAmounts:["Souhrnné částky","Súhrnné sumy","Summary amounts","Resumen de importes","Montants récapitulatifs","金額の概要","Сводные суммы","Summenübersicht"],
+          expectedIncomes:["Očekávané příjmy","Očakávané príjmy","Expected income","Ingresos previstos","Revenus prévus","予定収入","Ожидаемые доходы","Erwartete Einnahmen"],
+          recurringPayments:["Pravidelné platby","Pravidelné platby","Recurring payments","Pagos recurrentes","Paiements récurrents","定期支払い","Регулярные платежи","Regelmäßige Zahlungen"],
+          plannedActivities:["Plánované aktivity","Plánované aktivity","Planned activities","Actividades planificadas","Activités planifiées","予定された支出","Запланированные траты","Geplante Aktivitäten"],
+          seasonalExpenses:["Sezónní výdaje","Sezónne výdavky","Seasonal expenses","Gastos estacionales","Dépenses saisonnières","季節の支出","Сезонные расходы","Saisonale Ausgaben"],
+          timeline:["Časová osa do výplaty","Časová os do výplaty","Timeline until payday","Cronología hasta el día de pago","Échéancier jusqu’au prochain salaire","給料日までの予定","График до зарплаты","Zeitplan bis zum Zahltag"],
+          timelineSubtitle:["Co vás čeká od dneška do příští výplaty","Čo vás čaká od dneška do ďalšej výplaty","What’s coming up before your next payday","Lo que viene hasta el próximo día de pago","Ce qui vous attend jusqu’au prochain salaire","次の給料日までの予定","Что вас ждёт до следующей зарплаты","Was bis zum nächsten Zahltag ansteht"],
+          incomeLegend:["Příjem","Príjem","Income","Ingreso","Revenu","収入","Доход","Einnahme"],
+          paymentLegend:["Platba","Platba","Payment","Pago","Paiement","支払い","Платёж","Zahlung"],
+          activityLegend:["Aktivita","Aktivita","Activity","Actividad","Activité","予定","Событие","Aktivität"],
+          seasonalLegend:["Sezónní","Sezónne","Seasonal","Estacional","Saisonnier","季節","Сезонное","Saisonal"],
+          periodPrefix:["Období {months}","Obdobie {months}","Period: {months}","Período: {months}","Période : {months}","対象期間：{months}","Период: {months}","Zeitraum: {months}"],
+          worstCase:["Celkem v nejhorším případě","Celkom v najhoršom prípade","Worst-case total","Total en el peor caso","Total dans le pire des cas","最悪の場合の合計","Итого в худшем случае","Summe im ungünstigsten Fall"],
+          wishlist:["Seznam přání","Zoznam želaní","Wishlist","Lista de deseos","Liste de souhaits","欲しいものリスト","Список желаний","Wunschliste"],
+          wishlistSubtitle:["Položky, na které můžete šetřit","Položky, na ktoré môžete šetriť","Things you can save up for","Cosas para las que puedes ahorrar","Articles pour lesquels vous pouvez économiser","貯金して買いたいもの","Покупки, на которые можно копить","Dinge, auf die Sie sparen können"],
+          showWishlist:["Zobrazit seznam přání","Zobraziť zoznam želaní","View wishlist","Ver lista de deseos","Voir la liste de souhaits","リストを見る","Открыть список желаний","Wunschliste anzeigen"],
+          tabsAria:["Sekce aplikace","Sekcie aplikácie","App sections","Secciones de la aplicación","Sections de l’application","アプリのセクション","Разделы приложения","App-Bereiche"],
+          tabOverview:["Přehled","Prehľad","Overview","Resumen","Vue d’ensemble","概要","Обзор","Übersicht"],
+          tabPlan:["Příjmy a plán","Príjmy a plán","Income & plan","Ingresos y plan","Revenus et planning","収入と予定","Доходы и планы","Einnahmen & Planung"],
+          tabRecurring:["Pravidelné a sezónní","Pravidelné a sezónne","Recurring & seasonal","Recurrentes y estacionales","Récurrents et saisonniers","定期・季節の支出","Регулярные и сезонные","Regelmäßig & saisonal"],
+          tabWishlist:["Seznam přání","Zoznam želaní","Wishlist","Lista de deseos","Liste de souhaits","欲しいもの","Список желаний","Wunschliste"],
+          financeData:["Vaše finanční údaje","Vaše finančné údaje","Your financial details","Tus datos financieros","Vos informations financières","家計情報","Ваши финансовые данные","Ihre Finanzdaten"],
+          balancePrompt:["Zadejte zůstatek a termín příští výplaty.","Zadajte zostatok a dátum ďalšej výplaty.","Enter your balance and next payday.","Introduce tu saldo y la fecha del próximo pago.","Saisissez votre solde et la date du prochain salaire.","残高と次の給料日を入力してください。","Укажите остаток и дату следующей зарплаты.","Geben Sie Kontostand und nächsten Zahltag ein."],
+          currentBalance:["Aktuální zůstatek","Aktuálny zostatok","Current balance","Saldo actual","Solde actuel","現在の残高","Текущий остаток","Aktueller Kontostand"],
+          nextPayday:["Datum příští výplaty","Dátum ďalšej výplaty","Next payday","Próximo día de pago","Prochain jour de paie","次の給料日","Дата следующей зарплаты","Nächster Zahltag"],
+          paycheckAmount:["Částka výplaty","Suma výplaty","Paycheck amount","Importe del pago","Montant du salaire","給与額","Сумма зарплаты","Gehalt"],
+          saveData:["Uložit údaje","Uložiť údaje","Save details","Guardar datos","Enregistrer","保存","Сохранить данные","Daten speichern"],
+          otherIncomes:["Další příjmy","Ďalšie príjmy","Additional income","Ingresos adicionales","Revenus supplémentaires","その他の収入","Дополнительные доходы","Weitere Einnahmen"],
+          incomeDescription:["Jednorázové příjmy před výplatou","Jednorazové príjmy pred výplatou","One-time income before payday","Ingresos puntuales antes del pago","Revenus ponctuels avant le salaire","給料日前の臨時収入","Разовые доходы до зарплаты","Einmalige Einnahmen vor dem Zahltag"],
+          plannedSubtitle:["Naplánované jednorázové výdaje","Naplánované jednorazové výdavky","Planned one-time expenses","Gastos puntuales planificados","Dépenses ponctuelles planifiées","予定している一時的な支出","Запланированные разовые расходы","Geplante einmalige Ausgaben"],
+          recurringSubtitle:["Opakují se každý měsíc v nastavený den.","Opakujú sa každý mesiac v nastavený deň.","Repeat monthly on the selected day.","Se repiten cada mes en el día indicado.","Répétées chaque mois au jour choisi.","指定した日に毎月繰り返します。","Повторяются каждый месяц в выбранный день.","Wiederholen sich monatlich am gewählten Tag."],
+          seasonalSubtitle:["Rezervy aktivní ve zvolených měsících.","Rezervy aktívne vo vybraných mesiacoch.","Reserves active in selected months.","Reservas activas en los meses elegidos.","Réserves actives pendant les mois choisis.","選択した月に適用される予算です。","Резервы, действующие в выбранные месяцы.","Rücklagen für ausgewählte Monate."],
+          wishPlanSubtitle:["Přání můžete upravovat nebo převést na plánovanou aktivitu.","Želania môžete upravovať alebo zmeniť na plánovanú aktivitu.","Edit wishes or turn them into planned activities.","Edita tus deseos o conviértelos en actividades planificadas.","Modifiez vos souhaits ou transformez-les en activités planifiées.","編集したり、予定に追加したりできます。","Редактируйте желания или добавляйте их в планы.","Wünsche bearbeiten oder als Aktivität einplanen."],
+          addWishlist:["Přidat přání","Pridať želanie","Add a wish","Añadir un deseo","Ajouter un souhait","追加","Добавить желание","Wunsch hinzufügen"],
+          resetDemo:["Načíst ukázková data","Načítať ukážkové údaje","Load sample data","Cargar datos de ejemplo","Charger les données d’exemple","サンプルデータを読み込む","Загрузить пример данных","Beispieldaten laden"],
+          clearData:["Vymazat všechna data","Vymazať všetky údaje","Clear all data","Borrar todos los datos","Effacer toutes les données","すべてのデータを削除","Удалить все данные","Alle Daten löschen"],
+          undo:["Vrátit poslední změnu","Vrátiť poslednú zmenu","Undo last change","Deshacer el último cambio","Annuler la dernière modification","最後の変更を元に戻す","Отменить последнее изменение","Letzte Änderung rückgängig"],
+          footer:["DoVýplaty · Data se ukládají pouze v tomto prohlížeči.","DoVýplaty · Údaje sa ukladajú iba v tomto prehliadači.","DoVýplaty · Data is stored only in this browser.","DoVýplaty · Los datos solo se guardan en este navegador.","DoVýplaty · Les données sont enregistrées uniquement dans ce navigateur.","DoVýplaty · データはこのブラウザー内にのみ保存されます。","DoVýplaty · Данные хранятся только в этом браузере.","DoVýplaty · Daten werden nur in diesem Browser gespeichert."],
+          close:["Zavřít","Zavrieť","Close","Cerrar","Fermer","閉じる","Закрыть","Schließen"],
+          incomeCount:["{count} příjmů do výplaty","{count} príjmov do výplaty","{count} income items before payday","{count} ingresos antes del pago","{count} revenus avant le prochain salaire","給料日前の収入：{count}件","До зарплаты доходов: {count}","{count} Einnahmen bis zum Zahltag"],
+          fixedCount:["{count} plateb do výplaty","{count} platieb do výplaty","{count} payments before payday","{count} pagos antes del día de pago","{count} paiements avant le prochain salaire","給料日前の支払い：{count}件","До зарплаты платежей: {count}","{count} Zahlungen bis zum Zahltag"],
+          plannedCount:["{count} aktivit do výplaty","{count} aktivít do výplaty","{count} activities before payday","{count} actividades antes del pago","{count} activités avant le prochain salaire","給料日前の予定：{count}件","До зарплаты запланировано: {count}","{count} Aktivitäten bis zum Zahltag"],
+          seasonalCount:["{count} aktivních výdajů","{count} aktívnych výdavkov","{count} active expenses","{count} gastos activos","{count} dépenses actives","対象の支出：{count}件","Активных расходов: {count}","{count} aktive Ausgaben"],
+          warningShortfall:["Pozor, do výplaty vám chybí {amount}. Zkuste některý výdaj odložit.","Pozor, do výplaty vám chýba {amount}. Skúste odložiť niektorý výdavok.","You’re short by {amount} before payday. Consider postponing an expense.","Te faltan {amount} antes del próximo pago. Considera aplazar algún gasto.","Il vous manque {amount} avant le prochain salaire. Envisagez de reporter une dépense.","給料日までに{amount}不足します。支出の延期を検討してください。","До зарплаты не хватает {amount}. Попробуйте отложить расходы.","Bis zum Zahltag fehlen {amount}. Verschieben Sie gegebenenfalls eine Ausgabe."],
+          paydayPassed:["Výplata už proběhla","Výplata už prebehla","Payday has passed","El día de pago ya pasó","Le jour de paie est passé","給料日は過ぎました","Зарплата уже получена","Der Zahltag ist bereits vorbei"],
+          dayOne:["{count} den","{count} deň","{count} day","{count} día","{count} jour","あと{count}日","{count} день","{count} Tag"],
+          dayFew:["{count} dny","{count} dni","{count} days","{count} días","{count} jours","あと{count}日","{count} дня","{count} Tage"],
+          dayMany:["{count} dní","{count} dní","{count} days","{count} días","{count} jours","あと{count}日","{count} дней","{count} Tage"],
+          regularIncome:["Pravidelný příjem","Pravidelný príjem","Regular income","Ingreso periódico","Revenu régulier","定期収入","Регулярный доход","Regelmäßiges Einkommen"],
+          seasonalReserve:["Sezónní rezerva","Sezónna rezerva","Seasonal reserve","Reserva estacional","Réserve saisonnière","季節の積立","Сезонный резерв","Saisonale Rücklage"],
+          noEvents:["Do výplaty zatím nemáte naplánované žádné události.","Do výplaty zatiaľ nemáte naplánované žiadne udalosti.","Nothing is scheduled before payday yet.","Aún no tienes eventos antes del próximo pago.","Aucun événement n’est encore prévu avant le prochain salaire.","給料日までの予定はまだありません。","До зарплаты пока ничего не запланировано.","Bis zum Zahltag sind noch keine Ereignisse geplant."],
+          balanceAfter:["zůstatek","zostatok","balance","saldo","solde","残高","остаток","Kontostand"],
+          seasonalBase:["základ {base} + odchylka {variance}","základ {base} + odchýlka {variance}","base {base} + variance {variance}","base {base} + variación {variance}","base {base} + marge {variance}","基本 {base} + 変動分 {variance}","база {base} + отклонение {variance}","Basis {base} + Abweichung {variance}"],
+          deviation:["odchylka","odchýlka","variance","variación","marge","変動分","отклонение","Abweichung"],
+          everyMonth:["Každý měsíc","Každý mesiac","Every month","Cada mes","Tous les mois","毎月","Каждый месяц","Jeden Monat"],
+          eachMonthDay:["každý měsíc {day}.","každý mesiac {day}.","every month on day {day}","cada mes, día {day}","chaque mois, le {day}","毎月{day}日","каждый месяц, {day}-го","jeden Monat am {day}."],
+          noSeasonal:["V tomto období nejsou sezónní výdaje.","V tomto období nie sú sezónne výdavky.","No seasonal expenses in this period.","No hay gastos estacionales en este período.","Aucune dépense saisonnière sur cette période.","この期間に季節の支出はありません。","В этом периоде сезонных расходов нет.","In diesem Zeitraum gibt es keine saisonalen Ausgaben."],
+          wishlistPreviewEmpty:["Seznam přání je zatím prázdný.","Zoznam želaní je zatiaľ prázdny.","Your wishlist is empty for now.","Tu lista de deseos está vacía.","Votre liste de souhaits est vide.","欲しいものリストは空です。","Список желаний пока пуст.","Ihre Wunschliste ist noch leer."],
+          emptyIncome:["Zatím nemáte žádné další příjmy.","Zatiaľ nemáte žiadne ďalšie príjmy.","No additional income yet.","Aún no hay ingresos adicionales.","Aucun revenu supplémentaire pour le moment.","追加収入はまだありません。","Дополнительных доходов пока нет.","Noch keine zusätzlichen Einnahmen."],
+          emptyPlanned:["Zatím nemáte naplánované aktivity.","Zatiaľ nemáte naplánované aktivity.","No planned activities yet.","Aún no hay actividades planificadas.","Aucune activité planifiée pour le moment.","予定された支出はまだありません。","Запланированных трат пока нет.","Noch keine Aktivitäten geplant."],
+          emptyFixed:["Zatím nemáte pravidelné platby.","Zatiaľ nemáte pravidelné platby.","No recurring payments yet.","Aún no hay pagos recurrentes.","Aucun paiement récurrent pour le moment.","定期支払いはまだありません。","Регулярных платежей пока нет.","Noch keine regelmäßigen Zahlungen."],
+          emptySeasonal:["Zatím nemáte sezónní výdaje.","Zatiaľ nemáte sezónne výdavky.","No seasonal expenses yet.","Aún no hay gastos estacionales.","Aucune dépense saisonnière pour le moment.","季節の支出はまだありません。","Сезонных расходов пока нет.","Noch keine saisonalen Ausgaben."],
+          emptyWishlist:["Seznam přání je prázdný.","Zoznam želaní je prázdny.","Your wishlist is empty.","La lista de deseos está vacía.","La liste de souhaits est vide.","欲しいものリストは空です。","Список желаний пуст.","Die Wunschliste ist leer."],
+          addIncomeTitle:["Přidat další příjem","Pridať ďalší príjem","Add additional income","Añadir ingreso adicional","Ajouter un revenu supplémentaire","追加収入を登録","Добавить доход","Zusätzliches Einkommen hinzufügen"],
+          addFixedTitle:["Přidat pravidelnou platbu","Pridať pravidelnú platbu","Add recurring payment","Añadir pago recurrente","Ajouter un paiement récurrent","定期支払いを追加","Добавить регулярный платёж","Regelmäßige Zahlung hinzufügen"],
+          addPlannedTitle:["Přidat aktivitu","Pridať aktivitu","Add activity","Añadir actividad","Ajouter une activité","予定を追加","Добавить событие","Aktivität hinzufügen"],
+          addSeasonalTitle:["Přidat sezónní výdaj","Pridať sezónny výdavok","Add seasonal expense","Añadir gasto estacional","Ajouter une dépense saisonnière","季節の支出を追加","Добавить сезонный расход","Saisonale Ausgabe hinzufügen"],
+          addWishTitle:["Přidat přání","Pridať želanie","Add a wish","Añadir un deseo","Ajouter un souhait","欲しいものを追加","Добавить желание","Wunsch hinzufügen"],
+          promoteWish:["Naplánovat přání","Naplánovať želanie","Schedule this wish","Planificar este deseo","Planifier ce souhait","予定に追加","Запланировать желание","Wunsch einplanen"],
+          editItem:["Upravit položku","Upraviť položku","Edit item","Editar elemento","Modifier l’élément","項目を編集","Изменить запись","Eintrag bearbeiten"],
+          formDescription:["Údaje se uloží v tomto prohlížeči. Částka se zadává ve vybrané měně.","Údaje sa uložia v tomto prehliadači. Suma sa zadáva vo vybranej mene.","Your data is saved in this browser. Enter the amount in the selected currency.","Los datos se guardan en este navegador. Introduce el importe en la moneda seleccionada.","Les données sont enregistrées dans ce navigateur. Saisissez le montant dans la devise choisie.","データはこのブラウザーに保存されます。金額は選択した通貨で入力してください。","Данные сохраняются в этом браузере. Введите сумму в выбранной валюте.","Die Daten werden in diesem Browser gespeichert. Geben Sie den Betrag in der ausgewählten Währung ein."],
+          fieldName:["Název","Názov","Name","Nombre","Nom","名前","Название","Name"],
+          amount:["Částka","Suma","Amount","Importe","Montant","金額","Сумма","Betrag"],
+          baseAmount:["Základní částka","Základná suma","Base amount","Importe base","Montant de base","基本金額","Базовая сумма","Grundbetrag"],
+          price:["Cena","Cena","Price","Precio","Prix","価格","Цена","Preis"],
+          date:["Datum","Dátum","Date","Fecha","Date","日付","Дата","Datum"],
+          dueDay:["Den v měsíci (1–31)","Deň v mesiaci (1–31)","Day of month (1–31)","Día del mes (1–31)","Jour du mois (1–31)","毎月の日（1～31）","День месяца (1–31)","Tag im Monat (1–31)"],
+          category:["Kategorie","Kategória","Category","Categoría","Catégorie","カテゴリー","Категория","Kategorie"],
+          varianceField:["Možná odchylka","Možná odchýlka","Possible variance","Variación posible","Marge possible","変動の可能性","Возможное отклонение","Mögliche Abweichung"],
+          appliesEveryMonth:["Platí každý měsíc","Platí každý mesiac","Applies every month","Se aplica cada mes","S’applique chaque mois","毎月適用","Действует каждый месяц","Gilt jeden Monat"],
+          activeMonths:["Aktivní měsíce","Aktívne mesiace","Active months","Meses activos","Mois actifs","対象月","Активные месяцы","Aktive Monate"],
+          optionalLink:["Odkaz (nepovinný)","Odkaz (nepovinný)","Link (optional)","Enlace (opcional)","Lien (facultatif)","リンク（任意）","Ссылка (необязательно)","Link (optional)"],
+          save:["Uložit","Uložiť","Save","Guardar","Enregistrer","保存","Сохранить","Speichern"],
+          cancel:["Zrušit","Zrušiť","Cancel","Cancelar","Annuler","キャンセル","Отмена","Abbrechen"],
+          edit:["Upravit","Upraviť","Edit","Editar","Modifier","編集","Изменить","Bearbeiten"],
+          delete:["Smazat","Odstrániť","Delete","Eliminar","Supprimer","削除","Удалить","Löschen"],
+          planWish:["Naplánovat","Naplánovať","Plan","Planificar","Planifier","予定に追加","Запланировать","Einplanen"],
+          wishlistLabel:["Přání","Želanie","Wish","Deseo","Souhait","欲しいもの","Желание","Wunsch"],
+          afterPurchase:["Po pořízení zbude {amount}","Po kúpe zostane {amount}","Remaining after purchase: {amount}","Después de comprarlo quedarán {amount}","Solde après achat : {amount}","購入後の残高：{amount}","Останется после покупки: {amount}","Nach dem Kauf bleiben {amount}"],
+          openLink:["Otevřít odkaz","Otvoriť odkaz","Open link","Abrir enlace","Ouvrir le lien","リンクを開く","Открыть ссылку","Link öffnen"],
+          invalidNameAmount:["Vyplňte název a kladnou částku.","Vyplňte názov a kladnú sumu.","Enter a name and a positive amount.","Introduce un nombre y un importe positivo.","Saisissez un nom et un montant positif.","名前と正の金額を入力してください。","Укажите название и положительную сумму.","Geben Sie einen Namen und einen positiven Betrag ein."],
+          invalidDueDay:["Den platby musí být mezi 1 a 31.","Deň platby musí byť od 1 do 31.","Payment day must be between 1 and 31.","El día de pago debe estar entre 1 y 31.","Le jour de paiement doit être compris entre 1 et 31.","支払日は1～31で入力してください。","День платежа должен быть от 1 до 31.","Der Zahlungstag muss zwischen 1 und 31 liegen."],
+          invalidSeasonal:["Zadejte nezápornou odchylku a vyberte alespoň jeden měsíc.","Zadajte nezápornú odchýlku a vyberte aspoň jeden mesiac.","Enter a non-negative variance and select at least one month.","Introduce una variación no negativa y selecciona al menos un mes.","Saisissez une marge positive ou nulle et choisissez au moins un mois.","0以上の変動額を入力し、少なくとも1か月選択してください。","Укажите неотрицательное отклонение и выберите хотя бы один месяц.","Geben Sie eine nichtnegative Abweichung ein und wählen Sie mindestens einen Monat."],
+          invalidUrl:["Zadejte platný odkaz začínající http:// nebo https://.","Zadajte platný odkaz začínajúci na http:// alebo https://.","Enter a valid link starting with http:// or https://.","Introduce un enlace válido que empiece por http:// o https://.","Saisissez un lien valide commençant par http:// ou https://.","http:// または https:// で始まる有効なリンクを入力してください。","Введите корректную ссылку, начинающуюся с http:// или https://.","Geben Sie einen gültigen Link beginnend mit http:// oder https:// ein."],
+          saveFailure:["Uložení se nezdařilo. Zkontrolujte volné místo v prohlížeči.","Uloženie zlyhalo. Skontrolujte voľné miesto v prehliadači.","Could not save. Check available browser storage.","No se pudo guardar. Comprueba el espacio disponible en el navegador.","Enregistrement impossible. Vérifiez l’espace disponible dans le navigateur.","保存できませんでした。ブラウザーの空き容量を確認してください。","Не удалось сохранить данные. Проверьте свободное место в браузере.","Speichern fehlgeschlagen. Prüfen Sie den verfügbaren Browserspeicher."],
+          itemAdded:["Položka byla přidána.","Položka bola pridaná.","Item added.","Elemento añadido.","Élément ajouté.","項目を追加しました。","Запись добавлена.","Eintrag hinzugefügt."],
+          itemUpdated:["Změny byly uloženy.","Zmeny boli uložené.","Changes saved.","Cambios guardados.","Modifications enregistrées.","変更を保存しました。","Изменения сохранены.","Änderungen gespeichert."],
+          wishPlanned:["Přání bylo přidáno do plánu.","Želanie bolo pridané do plánu.","Wish added to your plan.","Deseo añadido al plan.","Souhait ajouté au planning.","予定に追加しました。","Желание добавлено в план.","Wunsch zum Plan hinzugefügt."],
+          confirmDelete:["Opravdu smazat „{title}“?","Naozaj odstrániť „{title}“?","Delete “{title}”?","¿Eliminar «{title}»?","Supprimer « {title} » ?","「{title}」を削除しますか？","Удалить «{title}»?","„{title}“ wirklich löschen?"],
+          itemDeleted:["Položka byla smazána. Změnu můžete vrátit tlačítkem v dolní části.","Položka bola odstránená. Zmenu môžete vrátiť tlačidlom v dolnej časti.","Item deleted. Use the button at the bottom to undo.","Elemento eliminado. Puedes deshacerlo con el botón inferior.","Élément supprimé. Utilisez le bouton en bas pour annuler.","項目を削除しました。下のボタンで元に戻せます。","Запись удалена. Используйте кнопку внизу, чтобы отменить действие.","Eintrag gelöscht. Mit der Schaltfläche unten können Sie dies rückgängig machen."],
+          settingsInvalid:["Zkontrolujte zůstatek, částku výplaty a budoucí datum výplaty.","Skontrolujte zostatok, sumu výplaty a budúci dátum výplaty.","Check the balance, paycheck amount and a future payday.","Revisa el saldo, el importe del pago y que la fecha sea futura.","Vérifiez le solde, le montant du salaire et choisissez une date future.","残高、給与額、未来の日付を確認してください。","Проверьте остаток, сумму зарплаты и будущую дату выплаты.","Prüfen Sie Kontostand, Gehalt und ein zukünftiges Zahltagsdatum."],
+          settingsSaved:["Finanční údaje byly uloženy.","Finančné údaje boli uložené.","Financial details saved.","Datos financieros guardados.","Informations financières enregistrées.","家計情報を保存しました。","Финансовые данные сохранены.","Finanzdaten gespeichert."],
+          confirmDemo:["Načíst ukázková data? Vaše současná data budou nahrazena.","Načítať ukážkové údaje? Vaše aktuálne údaje sa nahradia.","Load sample data? Your current data will be replaced.","¿Cargar datos de ejemplo? Se reemplazarán tus datos actuales.","Charger les données d’exemple ? Vos données actuelles seront remplacées.","サンプルデータを読み込みますか？現在のデータは置き換えられます。","Загрузить пример данных? Текущие данные будут заменены.","Beispieldaten laden? Ihre aktuellen Daten werden ersetzt."],
+          demoLoaded:["Ukázková data byla načtena.","Ukážkové údaje boli načítané.","Sample data loaded.","Datos de ejemplo cargados.","Données d’exemple chargées.","サンプルデータを読み込みました。","Пример данных загружен.","Beispieldaten geladen."],
+          confirmClear:["Opravdu smazat všechna uložená finanční data?","Naozaj odstrániť všetky uložené finančné údaje?","Delete all saved financial data?","¿Eliminar todos los datos financieros guardados?","Supprimer toutes les données financières enregistrées ?","保存された家計データをすべて削除しますか？","Удалить все сохранённые финансовые данные?","Alle gespeicherten Finanzdaten löschen?"],
+          cleared:["Všechna data byla vymazána. Změnu můžete vrátit.","Všetky údaje boli vymazané. Zmenu môžete vrátiť.","All data cleared. You can undo this change.","Todos los datos se han borrado. Puedes deshacerlo.","Toutes les données ont été effacées. Vous pouvez annuler.","すべてのデータを削除しました。元に戻すことができます。","Все данные удалены. Это действие можно отменить.","Alle Daten gelöscht. Sie können dies rückgängig machen."],
+          undoNotice:["Předchozí stav byl obnoven.","Predchádzajúci stav bol obnovený.","Previous state restored.","Se restauró el estado anterior.","État précédent restauré.","前の状態に戻しました。","Предыдущее состояние восстановлено.","Vorheriger Stand wiederhergestellt."],
+          totalWishlist:["Celkem: {amount}","Spolu: {amount}","Total: {amount}","Total: {amount}","Total : {amount}","合計：{amount}","Итого: {amount}","Gesamt: {amount}"],
+          everydayLabel:["Každý měsíc","Každý mesiac","Every month","Cada mes","Tous les mois","毎月","Каждый месяц","Jeden Monat"]
+        };
+        const MONTHS = {
+          cs:["leden","únor","březen","duben","květen","červen","červenec","srpen","září","říjen","listopad","prosinec"],
+          sk:["január","február","marec","apríl","máj","jún","júl","august","september","október","november","december"],
+          en:["January","February","March","April","May","June","July","August","September","October","November","December"],
+          es:["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"],
+          fr:["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"],
+          ja:["1月","2月","3月","4月","5月","6月","7月","8月","9月","10月","11月","12月"],
+          ru:["январь","февраль","март","апрель","май","июнь","июль","август","сентябрь","октябрь","ноябрь","декабрь"],
+          de:["Januar","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"]
+        };
+        const CURRENCIES = { CZK:{symbol:"Kč",digits:0}, EUR:{symbol:"€",digits:2}, USD:{symbol:"$",digits:2}, GBP:{symbol:"£",digits:2}, JPY:{symbol:"¥",digits:0} };
+        const CATEGORIES = ["Bydlení","Energie","Služby","Předplatné","Pojištění","Doprava","Splátky","Jídlo","Zábava","Cestování","Dárky","Nákupy","Zdraví","Ostatní"];
+        const CATEGORY_LABELS = [
+          ["Bydlení","Bývanie","Housing","Vivienda","Logement","住居","Жильё","Wohnen"],
+          ["Energie","Energia","Utilities","Suministros","Énergie","光熱費","Коммунальные услуги","Nebenkosten"],
+          ["Služby","Služby","Services","Servicios","Services","サービス","Услуги","Dienstleistungen"],
+          ["Předplatné","Predplatné","Subscriptions","Suscripciones","Abonnements","サブスクリプション","Подписки","Abonnements"],
+          ["Pojištění","Poistenie","Insurance","Seguros","Assurance","保険","Страхование","Versicherung"],
+          ["Doprava","Doprava","Transport","Transporte","Transport","交通","Транспорт","Transport"],
+          ["Splátky","Splátky","Loan payments","Cuotas","Mensualités","ローン返済","Платежи по кредиту","Raten"],
+          ["Jídlo","Jedlo","Food","Comida","Alimentation","食費","Еда","Lebensmittel"],
+          ["Zábava","Zábava","Entertainment","Ocio","Loisirs","娯楽","Развлечения","Freizeit"],
+          ["Cestování","Cestovanie","Travel","Viajes","Voyages","旅行","Путешествия","Reisen"],
+          ["Dárky","Darčeky","Gifts","Regalos","Cadeaux","贈り物","Подарки","Geschenke"],
+          ["Nákupy","Nákupy","Shopping","Compras","Achats","買い物","Покупки","Einkäufe"],
+          ["Zdraví","Zdravie","Health","Salud","Santé","健康","Здоровье","Gesundheit"],
+          ["Ostatní","Ostatné","Other","Otros","Autres","その他","Другое","Sonstiges"]
+        ];
+        const $ = (selector, root=document) => root.querySelector(selector);
+        const $$ = (selector, root=document) => [...root.querySelectorAll(selector)];
+        const id = () => globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+        const pad = (n) => String(n).padStart(2,"0");
+        const iso = (date) => `${date.getFullYear()}-${pad(date.getMonth()+1)}-${pad(date.getDate())}`;
+        const fromISO = (value) => { const [y,m,d]=value.split("-").map(Number); return new Date(y,m-1,d); };
+        const plusDays = (value, n) => { const d=fromISO(value); d.setDate(d.getDate()+n); return iso(d); };
+        const plusMonths = (value, n) => { const d=fromISO(value); const day=d.getDate(); d.setDate(1); d.setMonth(d.getMonth()+n); d.setDate(Math.min(day,new Date(d.getFullYear(),d.getMonth()+1,0).getDate())); return iso(d); };
+        const dateLabel = (value, options={ day:"numeric", month:"long", year:"numeric" }) => new Intl.DateTimeFormat(getLocale(),options).format(fromISO(value));
+        const emptyState = () => ({currentBalance:0,nextPayday:plusMonths(iso(new Date()),1),paycheckAmount:0,extraIncomes:[],fixedExpenses:[],plannedActivities:[],seasonalExpenses:[],wishlistItems:[]});
+        function demoState() {
+          const today=iso(new Date()), payday=plusDays(today,18), day=(offset)=>fromISO(plusDays(today,offset)).getDate(), month=fromISO(today).getMonth()+1, nextMonth=month===12?1:month+1;
+          return {
+            currentBalance:34500,nextPayday:payday,paycheckAmount:42000,
+            extraIncomes:[{id:id(),title:"Prodej starého telefonu",amount:2800,date:plusDays(today,4)}],
+            fixedExpenses:[
+              {id:id(),title:"Nájemné a služby",amount:14500,dueDay:day(2),category:"Bydlení"},
+              {id:id(),title:"Internet a mobil",amount:1150,dueDay:day(9),category:"Služby"},
+              {id:id(),title:"Předplatné",amount:490,dueDay:day(6),category:"Předplatné"},
+              {id:id(),title:"Pojištění",amount:820,dueDay:day(12),category:"Pojištění"}],
+            plannedActivities:[
+              {id:id(),title:"Víkendový výlet do hor",amount:3200,date:plusDays(today,7),category:"Cestování"},
+              {id:id(),title:"Dárek k narozeninám",amount:1200,date:plusDays(today,13),category:"Dárky"},
+              {id:id(),title:"Večeře s přáteli",amount:950,date:plusDays(today,3),category:"Zábava"}],
+            seasonalExpenses:[
+              {id:id(),title:"Benzín",baseAmount:2500,variance:400,months:[month],everyMonth:false},
+              {id:id(),title:"Zimní příprava",baseAmount:1200,variance:300,months:[month,nextMonth],everyMonth:false}],
+            wishlistItems:[
+              {id:id(),title:"Bezdrátová sluchátka",price:2490},
+              {id:id(),title:"Běžecké boty",price:3200},
+              {id:id(),title:"Kurz keramiky",price:1800}]
+          };
+        }
+        function loadState() {
+          try {
+            const raw=localStorage.getItem(DATA_KEY);
+            if (!raw) return demoState();
+            const value=JSON.parse(raw);
+            return {...emptyState(),...value};
+          } catch (error) {
+            console.error("Finance data could not be loaded.",error);
+            return emptyState();
+          }
+        }
+        function loadPreference(key,fallback) { try { return localStorage.getItem(key)||fallback; } catch(error) { console.warn(`Preference ${key} could not be loaded.`,error); return fallback; } }
+        let state=loadState(), currency=loadPreference(CURRENCY_KEY,"CZK"), language=loadPreference(LANGUAGE_KEY,"cs"), rates=null, editor=null, undoState=null, noticeTimer=null;
+        if (!Object.hasOwn(CURRENCIES,currency)) currency="CZK";
+        if (!LANGUAGE_CODES.includes(language)) language="cs";
+        const dialog=$("#item-dialog"), notice=$("#notice");
+        function getLocale() { return LANGUAGES.find((item)=>item.code===language).locale; }
+        function t(key,values={}) {
+          const variants=TEXT[key];
+          if (!variants) return key;
+          let message=variants[LANGUAGE_CODES.indexOf(language)]||variants[0];
+          Object.entries(values).forEach(([name,value])=>{ message=message.replaceAll(`{${name}}`,String(value)); });
+          return message;
+        }
+        function categoryLabel(category) {
+          const index=CATEGORIES.indexOf(category);
+          return index<0?category:CATEGORY_LABELS[index][LANGUAGE_CODES.indexOf(language)];
+        }
+        function translatedCategory(category) {
+          if (category==="Příjem") return t("incomeLegend");
+          if (category==="Sezónní výdaje") return t("seasonalExpenses");
+          return categoryLabel(category);
+        }
+        function daysRemaining(count) {
+          let form=count===1?0:1;
+          if (language==="cs"||language==="sk") form=count===1?0:count>=2&&count<=4?1:2;
+          if (language==="ru") {
+            const lastTwo=count%100,last=count%10;
+            form=last===1&&lastTwo!==11?0:last>=2&&last<=4&&(lastTwo<12||lastTwo>14)?1:2;
+          }
+          return t(["dayOne","dayFew","dayMany"][form],{count});
+        }
+        function applyTranslations() {
+          document.documentElement.lang=language;
+          document.title=t("appTitle");
+          $$("[data-i18n]").forEach((element)=>{ element.textContent=t(element.dataset.i18n); });
+          $$("[data-i18n-aria]").forEach((element)=>{ element.setAttribute("aria-label",t(element.dataset.i18nAria)); });
+          $("#language-toggle").setAttribute("aria-label",t("selectLanguage"));
+          $("#language-toggle").title=t("selectLanguage");
+          $("#language-options").setAttribute("aria-label",t("selectLanguage"));
+          $("#currency").setAttribute("aria-label",t("displayCurrency"));
+          $("#currency").title=t("displayCurrency");
+          $("#survey-link").setAttribute("aria-label",t("survey"));
+          $("#survey-link").title=t("survey");
+          $("#close-dialog").setAttribute("aria-label",t("close"));
+          $("#close-dialog").title=t("close");
+          $("#theme-toggle").setAttribute("aria-label",document.documentElement.dataset.theme==="dark"?t("themeToLight"):t("themeToDark"));
+          $("#theme-toggle").title=$("#theme-toggle").getAttribute("aria-label");
+          $$("#language-options [data-language]").forEach((button)=>{
+            const selected=button.dataset.language===language;
+            button.setAttribute("aria-checked",String(selected));
+            button.lastElementChild.textContent=selected?"✓":"";
+          });
+        }
+        function saveLanguage() {
+          try { localStorage.setItem(LANGUAGE_KEY,language); }
+          catch(error) { console.error("Language preference could not be saved.",error); }
+        }
+        function setLanguage(next) {
+          if (!LANGUAGE_CODES.includes(next)) return;
+          language=next;
+          saveLanguage();
+          $("#language-menu").open=false;
+          applyTranslations();
+          render();
+        }
+        function save() {
+          try { localStorage.setItem(DATA_KEY,JSON.stringify(state)); }
+          catch(error) { console.error("Finance data could not be saved.",error); showNotice(t("saveFailure"),true); }
+        }
+        function showNotice(message,isError=false) {
+          notice.replaceChildren(document.createTextNode(message));
+          notice.classList.toggle("error",isError);
+          notice.hidden=false;
+          clearTimeout(noticeTimer);
+          noticeTimer=setTimeout(()=>{notice.hidden=true;},4500);
+        }
+        function rate(code=currency) { return code==="CZK"?1:rates?.values?.[code]||null; }
+        function convertToBase(value) { const r=rate(); return r?value/r:value; }
+        function money(value) {
+          const r=rate();
+          const shown=r?value*r:value;
+          const code=r?currency:"CZK";
+          return new Intl.NumberFormat(getLocale(),{style:"currency",currency:code,minimumFractionDigits:CURRENCIES[code].digits,maximumFractionDigits:CURRENCIES[code].digits}).format(shown);
+        }
+        function currencyUnit() {
+          const code=rate()?currency:"CZK";
+          return new Intl.NumberFormat(getLocale(),{style:"currency",currency:code}).formatToParts(0).find((part)=>part.type==="currency").value;
+        }
+        function esc(value) { return String(value).replace(/[&<>"']/g,(char)=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char])); }
+        function saveCurrency() { try { localStorage.setItem(CURRENCY_KEY,currency); } catch(error) { console.error("Currency preference could not be saved.",error); } }
+        async function loadRates() {
+          try {
+            const response=await fetch(RATE_URL,{cache:"no-store"});
+            if (!response.ok) throw new Error(`Exchange-rate service returned ${response.status}`);
+            const result=await response.json();
+            if (result.base!=="CZK"||!result.date||!["EUR","USD","GBP","JPY"].every((code)=>Number.isFinite(result.rates?.[code])&&result.rates[code]>0)) throw new Error("Invalid exchange-rate response");
+            rates={date:result.date,values:result.rates};
+            try { localStorage.setItem(RATE_KEY,JSON.stringify(rates)); } catch(error) { console.warn("Exchange rates could not be cached.",error); }
+          } catch(error) {
+            console.error("Current exchange rates could not be loaded.",error);
+            try { const cached=JSON.parse(localStorage.getItem(RATE_KEY)||"null"); if (cached?.date&&cached?.values) rates=cached; } catch(cacheError) { console.warn("Cached exchange rates could not be read.",cacheError); }
+            if (!rates) { currency="CZK"; $("#currency").value="CZK"; }
+          }
+          $("#currency").value=currency;
+          render();
+        }
+        function setTab(tab) {
+          $("#overview").hidden=tab!=="overview";
+          ["plan","recurring","wishlist"].forEach((name)=>{ $(`#panel-${name}`).hidden=tab!==name; $(`#tab-${name}`).setAttribute("aria-selected",String(tab===name)); });
+          $("#tab-overview").setAttribute("aria-selected",String(tab==="overview"));
+          if (tab!=="overview") requestAnimationFrame(()=>$(".tabs").scrollIntoView({behavior:"smooth",block:"start"}));
+        }
+        const monthDays=(year,month)=>new Date(year,month+1,0).getDate();
+        function monthOccurrences(dueDay,from,to) {
+          if (from>=to) return [];
+          const out=[],d=fromISO(from); let year=d.getFullYear(), month=d.getMonth();
+          for(let i=0;i<36;i++) {
+            const occurrence=iso(new Date(year,month,Math.min(dueDay,monthDays(year,month))));
+            if (occurrence>=to) break;
+            if (occurrence>=from) out.push(occurrence);
+            month++; if(month>11){month=0;year++;}
+          }
+          return out;
+        }
+        function projection() {
+          const today=iso(new Date()), payday=state.nextPayday;
+          const days=Math.max(0,Math.round((fromISO(payday)-fromISO(today))/86400000));
+          const passed=payday<=today, cycleStart=plusMonths(payday,-1);
+          const totalDays=Math.max(1,Math.round((fromISO(payday)-fromISO(cycleStart))/86400000));
+          const elapsed=Math.min(totalDays,Math.max(0,Math.round((fromISO(today)-fromISO(cycleStart))/86400000)));
+          const progress=passed?100:Math.round(elapsed/totalDays*100);
+          const month=fromISO(today).getMonth()+1;
+          const seasonal=state.seasonalExpenses.filter((item)=>item.everyMonth||item.months.includes(month));
+          const seasonalTotal=seasonal.reduce((sum,item)=>sum+item.baseAmount+item.variance,0);
+          const incomes=state.extraIncomes.filter((item)=>item.date>=today&&item.date<payday);
+          const planned=state.plannedActivities.filter((item)=>item.date>=today&&item.date<payday);
+          const fixed=[];
+          state.fixedExpenses.forEach((item)=>monthOccurrences(item.dueDay,today,payday).forEach((date)=>fixed.push({...item,date})));
+          const incomeTotal=incomes.reduce((sum,item)=>sum+item.amount,0);
+          const fixedTotal=fixed.reduce((sum,item)=>sum+item.amount,0);
+          const plannedTotal=planned.reduce((sum,item)=>sum+item.amount,0);
+          const safe=state.currentBalance+incomeTotal-fixedTotal-plannedTotal-seasonalTotal;
+          const timeline=[];
+          if(seasonalTotal) timeline.push({date:today,title:t("seasonalReserve"),type:"seasonal",amount:seasonalTotal,category:"Sezónní výdaje"});
+          incomes.forEach((item)=>timeline.push({date:item.date,title:item.title,type:"income",amount:item.amount,category:"Příjem"}));
+          fixed.forEach((item)=>timeline.push({date:item.date,title:item.title,type:"fixed",amount:item.amount,category:item.category}));
+          planned.forEach((item)=>timeline.push({date:item.date,title:item.title,type:"planned",amount:item.amount,category:item.category}));
+          timeline.sort((a,b)=>a.date.localeCompare(b.date)||({income:0,fixed:1,planned:2,seasonal:-1}[a.type]-({income:0,fixed:1,planned:2,seasonal:-1}[b.type])));
+          let running=state.currentBalance;
+          timeline.forEach((item)=>{running+=item.type==="income"?item.amount:-item.amount;item.balanceAfter=running;});
+          if(!passed) timeline.push({date:payday,title:t("payday"),type:"payday",amount:state.paycheckAmount,balanceAfter:running+state.paycheckAmount});
+          return {today,payday,days,passed,cycleStart,progress,seasonal,seasonalTotal,incomes,fixed,planned,incomeTotal,fixedTotal,plannedTotal,safe,daily:Math.max(0,safe)/Math.max(1,days),timeline};
+        }
+        function setText(selector,value) { $(selector).textContent=value; }
+        function row(kind,item,subtitle,amount,extra="") {
+          const title=esc(item.title), itemId=esc(item.id);
+          const safeUrl=kind==="wishlist"&&item.url?externalUrl(item.url):null;
+          return `<li class="item-row"><div class="item-main"><strong>${title}</strong><div class="item-meta">${esc(subtitle)}${extra?` · ${esc(extra)}`:""}${safeUrl?` · <a href="${esc(safeUrl)}" target="_blank" rel="noopener noreferrer">${esc(t("openLink"))}</a>`:""}</div></div><span class="item-amount">${money(amount)}</span><div class="row-actions"><button type="button" data-edit="${kind}" data-id="${itemId}">${esc(t("edit"))}</button><button type="button" data-delete="${kind}" data-id="${itemId}">${esc(t("delete"))}</button>${kind==="wishlist"?`<button type="button" data-promote="${itemId}">${esc(t("planWish"))}</button>`:""}</div></li>`;
+        }
+        function externalUrl(value) { try { const url=new URL(value); return url.protocol==="http:"||url.protocol==="https:"?url.href:null; } catch { return null; } }
+        function renderList(selector,items,makeRow,emptyText) {
+          const target=$(selector);
+          target.innerHTML=items.length?items.map(makeRow).join(""):`<li class="empty">${emptyText}</li>`;
+        }
+        function render() {
+          const p=projection();
+          setText("#today-label",`${new Intl.DateTimeFormat(getLocale(),{weekday:"long"}).format(fromISO(p.today))} · ${dateLabel(p.today)}`);
+          setText("#safe-amount",money(p.safe)); setText("#daily-limit",money(p.daily));
+          $("#negative-warning").hidden=p.safe>=0;
+          if(p.safe<0) $("#negative-warning").textContent=t("warningShortfall",{amount:money(Math.abs(p.safe))});
+          setText("#days-left",p.passed?t("paydayPassed"):daysRemaining(p.days));
+          setText("#payday-date",dateLabel(p.payday)); setText("#payday-amount",`+${money(state.paycheckAmount)}`);
+          $("#progress-bar").style.width=`${p.progress}%`; $(".progress").setAttribute("aria-valuenow",String(p.progress));
+          setText("#cycle-start",dateLabel(p.cycleStart,{day:"numeric",month:"short"})); setText("#progress-label",t("periodPercent",{percent:p.progress})); setText("#cycle-end",dateLabel(p.payday,{day:"numeric",month:"short"}));
+          setText("#income-total",`+${money(p.incomeTotal)}`); setText("#income-detail",t("incomeCount",{count:p.incomes.length}));
+          setText("#fixed-total",`−${money(p.fixedTotal)}`); setText("#fixed-detail",t("fixedCount",{count:p.fixed.length}));
+          setText("#planned-total",`−${money(p.plannedTotal)}`); setText("#planned-detail",t("plannedCount",{count:p.planned.length}));
+          setText("#seasonal-total-card",`−${money(p.seasonalTotal)}`); setText("#seasonal-detail",t("seasonalCount",{count:p.seasonal.length}));
+          const timeline=$("#timeline"); let running=state.currentBalance;
+          timeline.innerHTML=p.timeline.length?p.timeline.map((item)=>{
+            running+=item.type==="income"||item.type==="payday"?item.amount:-item.amount;
+            const colors={income:"#10b981",fixed:"#f43f5e",planned:"#3b82f6",seasonal:"#f59e0b",payday:"#047857"};
+            const sign=item.type==="income"||item.type==="payday"?"+":"−";
+            return `<li class="event" style="--dot:${colors[item.type]};--ring:#e2e8f0"><time class="event-date">${dateLabel(item.date,{day:"numeric",month:"numeric"})}</time><i class="event-dot"></i><span class="event-name"><strong>${esc(item.title)}</strong><small>${esc(translatedCategory(item.category||t("regularIncome")))} · ${esc(t("balanceAfter"))} ${money(running)}</small></span><span class="event-amount ${sign==="+"?"positive":"negative"}">${sign}${money(item.amount)}</span></li>`;
+          }).join(""):`<li class="empty">${esc(t("noEvents"))}</li>`;
+          const periodMonths=[...new Set(Array.from({length:Math.max(1,p.days+1)},(_,i)=>fromISO(plusDays(p.today,i)).getMonth()))];
+          setText("#seasonal-period",t("periodPrefix",{months:`${MONTHS[language][periodMonths[0]]}${periodMonths.length>1?` – ${MONTHS[language][periodMonths[periodMonths.length-1]]}`:""}`}));
+          $("#seasonal-breakdown").innerHTML=p.seasonal.length?p.seasonal.map((item)=>`<li class="seasonal-row"><span><strong>${esc(item.title)}</strong><small>${money(item.baseAmount)} + ${esc(t("deviation"))} ${money(item.variance)}</small></span><b>−${money(item.baseAmount+item.variance)}</b></li>`).join(""):`<li class="empty">${esc(t("noSeasonal"))}</li>`;
+          setText("#seasonal-total",`−${money(p.seasonalTotal)}`);
+          $("#wishlist-preview").innerHTML=state.wishlistItems.slice(0,3).map((w)=>`<div class="wish-row"><span>${esc(w.title)}</span><span>${money(w.price)}</span></div>`).join("")||`<p class="empty">${esc(t("wishlistPreviewEmpty"))}</p>`;
+          const display=(date)=>dateLabel(date,{day:"numeric",month:"short",year:"numeric"});
+          renderList("#income-list",state.extraIncomes,(item)=>row("income",item,display(item.date),item.amount),t("emptyIncome"));
+          renderList("#planned-list",state.plannedActivities,(item)=>row("planned",item,`${categoryLabel(item.category)} · ${display(item.date)}`,item.amount),t("emptyPlanned"));
+          renderList("#fixed-list",state.fixedExpenses,(item)=>row("fixed",item,`${categoryLabel(item.category)} · ${t("eachMonthDay",{day:item.dueDay})}`,item.amount),t("emptyFixed"));
+          renderList("#seasonal-list",state.seasonalExpenses,(item)=>row("seasonal",item,item.everyMonth?t("everyMonth"):item.months.map((m)=>MONTHS[language][m-1]).join(", "),item.baseAmount+item.variance,t("seasonalBase",{base:money(item.baseAmount),variance:money(item.variance)})),t("emptySeasonal"));
+          renderList("#wishlist-list",state.wishlistItems,(item)=>row("wishlist",item,t("wishlistLabel"),item.price,t("afterPurchase",{amount:money(p.safe-item.price)})),t("emptyWishlist"));
+          setText("#wishlist-total",t("totalWishlist",{amount:money(state.wishlistItems.reduce((sum,item)=>sum+item.price,0))}));
+          $("#balance").value=displayAmount(state.currentBalance); $("#next-payday").value=state.nextPayday; $("#paycheck").value=displayAmount(state.paycheckAmount);
+          $$(".currency-label").forEach((el)=>el.textContent=currencyUnit());
+          $("#undo").hidden=!undoState;
+        }
+        function displayAmount(base) { const r=rate(); return String(r?Number((base*r).toFixed(2)):base); }
+        function getList(kind) { return ({income:"extraIncomes",fixed:"fixedExpenses",planned:"plannedActivities",seasonal:"seasonalExpenses",wishlist:"wishlistItems"})[kind]; }
+        function showEditor(kind,item=null,promote=false) {
+          editor={kind,id:item?.id||null,promote};
+          $("#dialog-title").textContent=item?(promote?t("promoteWish"):t("editItem")):({income:t("addIncomeTitle"),fixed:t("addFixedTitle"),planned:t("addPlannedTitle"),seasonal:t("addSeasonalTitle"),wishlist:t("addWishTitle")})[kind];
+          $("#dialog-description").textContent=t("formDescription");
+          const existing=item||{};
+          const amount=promote?existing.price:kind==="seasonal"?existing.baseAmount:kind==="wishlist"?existing.price:existing.amount;
+          const fields=[
+            `<div class="field"><label for="edit-title">${esc(t("fieldName"))}</label><input id="edit-title" name="title" maxlength="100" required value="${esc(existing.title||"")}" /></div>`,
+            `<div class="field"><label for="edit-amount">${esc(kind==="seasonal"?t("baseAmount"):kind==="wishlist"?t("price"):t("amount"))} (${esc(currencyUnit())})</label><input id="edit-amount" name="amount" type="number" min="0.01" step="any" required value="${amount==null?"":displayAmount(amount)}" /></div>`
+          ];
+          if(kind==="income"||kind==="planned") fields.push(`<div class="field"><label for="edit-date">${esc(t("date"))}</label><input id="edit-date" name="date" type="date" required value="${esc(existing.date||plusDays(iso(new Date()),1))}" /></div>`);
+          if(kind==="fixed") fields.push(`<div class="field"><label for="edit-due">${esc(t("dueDay"))}</label><input id="edit-due" name="dueDay" type="number" min="1" max="31" step="1" required value="${esc(existing.dueDay||"")}" /></div>`);
+          if(kind==="fixed"||kind==="planned") fields.push(`<div class="field"><label for="edit-category">${esc(t("category"))}</label><select id="edit-category" name="category">${CATEGORIES.map((c)=>`<option value="${esc(c)}" ${c===(existing.category||"Ostatní")?"selected":""}>${esc(categoryLabel(c))}</option>`).join("")}</select></div>`);
+          if(kind==="seasonal") {
+            fields.push(`<div class="field"><label for="edit-variance">${esc(t("varianceField"))} (${esc(currencyUnit())})</label><input id="edit-variance" name="variance" type="number" min="0" step="any" value="${existing.variance==null?"0":displayAmount(existing.variance)}" /></div>`);
+            fields.push(`<label class="check-label"><input type="checkbox" name="everyMonth" ${existing.everyMonth?"checked":""}/> ${esc(t("appliesEveryMonth"))}</label>`);
+            fields.push(`<fieldset class="field"><legend class="muted">${esc(t("activeMonths"))}</legend><div class="months">${MONTHS[language].map((m,i)=>`<label class="check-label"><input type="checkbox" name="months" value="${i+1}" ${(existing.months||[]).includes(i+1)?"checked":""}/> ${esc(m)}</label>`).join("")}</div></fieldset>`);
+          }
+          if(kind==="wishlist") fields.push(`<div class="field"><label for="edit-url">${esc(t("optionalLink"))}</label><input id="edit-url" name="url" type="url" value="${esc(existing.url||"")}" placeholder="https://" /></div>`);
+          fields.push(`<p class="dialog-error" id="dialog-error" role="alert"></p>`);
+          fields.push(`<div class="form-actions"><button class="button primary" type="submit">${esc(t("save"))}</button><button class="button" type="button" id="cancel-dialog">${esc(t("cancel"))}</button></div>`);
+          $("#item-form").innerHTML=fields.join("");
+          $("#item-form").onsubmit=submitItem;
+          $("#cancel-dialog").onclick=()=>dialog.close();
+          const every=$("#item-form [name=everyMonth]");
+          if(every) every.onchange=()=>{ $$("#item-form [name=months]").forEach((c)=>c.disabled=every.checked); };
+          if(every?.checked) $$("#item-form [name=months]").forEach((c)=>c.disabled=true);
+          if(!dialog.open) dialog.showModal();
+          $("#edit-title").focus();
+        }
+        function submitItem(event) {
+          event.preventDefault();
+          const form=new FormData(event.currentTarget),kind=editor.kind,key=getList(kind),title=String(form.get("title")||"").trim();
+          const amount=Number(form.get("amount")),baseAmount=convertToBase(amount);
+          if(!title||!Number.isFinite(amount)||amount<=0) { $("#dialog-error").textContent=t("invalidNameAmount"); return; }
+          const item={id:editor.id||id(),title};
+          if(kind==="income"||kind==="planned") { item.amount=baseAmount; item.date=String(form.get("date")); if(kind==="planned") item.category=String(form.get("category")); }
+          if(kind==="fixed") { item.amount=baseAmount; item.dueDay=Number(form.get("dueDay")); item.category=String(form.get("category")); if(!Number.isInteger(item.dueDay)||item.dueDay<1||item.dueDay>31) { $("#dialog-error").textContent=t("invalidDueDay"); return; } }
+          if(kind==="seasonal") { item.baseAmount=baseAmount; item.variance=convertToBase(Number(form.get("variance")||0)); item.everyMonth=form.has("everyMonth"); item.months=form.getAll("months").map(Number); if(item.variance<0||(!item.everyMonth&&!item.months.length)) { $("#dialog-error").textContent=t("invalidSeasonal"); return; } }
+          if(kind==="wishlist") {
+            item.price=baseAmount;
+            const url=String(form.get("url")||"").trim();
+            if(url&&!externalUrl(url)) { $("#dialog-error").textContent=t("invalidUrl"); return; }
+            if(url) item.url=externalUrl(url);
+          }
+          if(editor.promote) { state.wishlistItems=state.wishlistItems.filter((wish)=>wish.id!==editor.id); state.plannedActivities.push({id:id(),title:item.title,amount:item.amount,date:item.date,category:item.category}); }
+          else if(editor.id) state[key]=state[key].map((old)=>old.id===editor.id?item:old);
+          else state[key].push(item);
+          undoState=null;
+          save(); dialog.close(); render(); showNotice(editor.promote?t("wishPlanned"):editor.id?t("itemUpdated"):t("itemAdded"));
+        }
+        function deleteItem(kind,itemId) {
+          const key=getList(kind),item=state[key].find((entry)=>entry.id===itemId);
+          if(!item||!confirm(t("confirmDelete",{title:item.title}))) return;
+          undoState=JSON.parse(JSON.stringify(state)); state[key]=state[key].filter((entry)=>entry.id!==itemId); save(); render(); showNotice(t("itemDeleted"));
+        }
+        function navigateFromClick(event) {
+          const languageOption=event.target.closest("[data-language]");
+          if(languageOption) { setLanguage(languageOption.dataset.language); return; }
+          const tab=event.target.closest("[data-tab]")?.dataset.tab;
+          if(tab) { setTab(tab); return; }
+          const add=event.target.closest("[data-add]")?.dataset.add;
+          if(add) { if(event.target.closest(".add-menu-content")) event.target.closest(".add-menu").open=false; showEditor(add); return; }
+          const edit=event.target.closest("[data-edit]");
+          if(edit) { const kind=edit.dataset.edit,item=state[getList(kind)].find((entry)=>entry.id===edit.dataset.id); if(item) showEditor(kind,item); return; }
+          const remove=event.target.closest("[data-delete]");
+          if(remove) { deleteItem(remove.dataset.delete,remove.dataset.id); return; }
+          const promote=event.target.closest("[data-promote]");
+          if(promote) { const item=state.wishlistItems.find((entry)=>entry.id===promote.dataset.promote); if(item) showEditor("planned",{...item,price:item.price},true); return; }
+        }
+        document.addEventListener("click",navigateFromClick);
+        $("#currency").addEventListener("change",(event)=>{ currency=event.target.value; saveCurrency(); render(); });
+        $("#theme-toggle").addEventListener("click",()=>{
+          const root=document.documentElement,next=root.dataset.theme==="dark"?"light":"dark";
+          root.dataset.theme=next; $("#theme-toggle").textContent=next==="dark"?"☀":"☾";
+          applyTranslations();
+          try { localStorage.setItem(THEME_KEY,next); } catch(error) { console.error("Theme preference could not be saved.",error); }
+        });
+        $("#settings-form").addEventListener("submit",(event)=>{
+          event.preventDefault();
+          const form=new FormData(event.currentTarget),balance=Number(form.get("balance")),paycheck=Number(form.get("paycheck")),nextPayday=String(form.get("nextPayday"));
+          if(!Number.isFinite(balance)||!Number.isFinite(paycheck)||paycheck<0||nextPayday<=iso(new Date())) { showNotice(t("settingsInvalid"),true); return; }
+          state.currentBalance=convertToBase(balance); state.paycheckAmount=convertToBase(paycheck); state.nextPayday=nextPayday; undoState=null; save(); render(); showNotice(t("settingsSaved"));
+        });
+        $("#reset-demo").addEventListener("click",()=>{ if(confirm(t("confirmDemo"))){ state=demoState(); undoState=null; save(); render(); showNotice(t("demoLoaded")); } });
+        $("#clear-data").addEventListener("click",()=>{ if(confirm(t("confirmClear"))){ undoState=JSON.parse(JSON.stringify(state)); state=emptyState(); save(); render(); showNotice(t("cleared")); } });
+        $("#undo").addEventListener("click",()=>{ if(undoState){state=undoState;undoState=null;save();render();showNotice(t("undoNotice"));} });
+        $("#close-dialog").addEventListener("click",()=>dialog.close());
+        dialog.addEventListener("click",(event)=>{if(event.target===dialog)dialog.close();});
+        $$(".tab").forEach((tab)=>tab.addEventListener("click",()=>setTab(tab.dataset.tab)));
+        try {
+          const theme=localStorage.getItem(THEME_KEY)||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");
+          if(theme==="dark"){document.documentElement.dataset.theme="dark";$("#theme-toggle").textContent="☀";$("#theme-toggle").setAttribute("aria-label","Zapnout světlý režim");}
+        } catch(error) { console.warn("Theme preference could not be loaded.",error); }
+        applyTranslations();
+        $("#currency").value=currency;
+        render();
+        void loadRates();
+        window.setInterval(()=>void loadRates(),24*60*60*1000);
+      })();
+    </script>
+    <script type="module">
+      if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker
+            .register(`${import.meta.env.BASE_URL}sw.js`)
+            .catch((error) => {
+              console.error('DoVýplaty service worker registration failed:', error);
+            });
+        });
+      }
+    </script>
+  </body>
+</html>

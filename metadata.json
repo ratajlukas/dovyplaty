@@ -1,0 +1,6 @@
+{
+  "name": "DoVýplaty",
+  "description": "DoVýplaty vám spočítá, kolik můžete bezpečně utratit do příští výplaty podle příjmů, pravidelných plateb a plánovaných aktivit.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
